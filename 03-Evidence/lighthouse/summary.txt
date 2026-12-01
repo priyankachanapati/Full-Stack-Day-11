@@ -1,0 +1,4 @@
+ticket-list   desktop  performance 75  accessibility 100  best-practices 96  seo 91  (Lighthouse 13.6.0, 2026-12-01T14:03:27.975Z, http://localhost:5173/#/)
+ticket-list   mobile   performance 100  accessibility 100  best-practices 96  seo 91  (Lighthouse 13.6.0, 2026-12-01T14:03:37.094Z, http://localhost:5173/#/)
+ticket-detail desktop  performance 98  accessibility 100  best-practices 96  seo 91  (Lighthouse 13.6.0, 2026-12-01T14:03:42.768Z, http://localhost:5173/#/tickets/2)
+ticket-detail mobile   performance 93  accessibility 100  best-practices 96  seo 91  (Lighthouse 13.6.0, 2026-12-01T14:03:48.228Z, http://localhost:5173/#/tickets/2)
