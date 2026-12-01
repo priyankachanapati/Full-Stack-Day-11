@@ -1,1 +1,174 @@
-:root { font-family: system-ui, sans-serif; }
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1b1b1b;
+  background: #f7f7f7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: #0645ad;
+}
+
+a:hover {
+  color: #003d80;
+}
+
+:focus-visible {
+  outline: 3px solid #005fcc;
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  top: 0;
+  left: -9999px;
+  z-index: 10;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  color: #1b1b1b;
+  min-height: 2.75rem;
+}
+
+.skip-link:focus {
+  top: 1rem;
+  left: 1rem;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  background: #fff;
+  border-bottom: 1px solid #c9c9c9;
+}
+
+.site-nav a,
+button,
+select {
+  min-height: 2.75rem;
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+}
+
+main {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+h1 {
+  font-size: 1.75rem;
+}
+
+label {
+  font-weight: 600;
+}
+
+.user-select {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 12rem;
+}
+
+select {
+  font: inherit;
+  padding: 0.5rem;
+  border: 1px solid #6b6b6b;
+  border-radius: 0.25rem;
+  background: #fff;
+  color: #1b1b1b;
+}
+
+select:disabled {
+  background: #eee;
+  color: #4a4a4a;
+}
+
+button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  border: 1px solid #1b1b1b;
+  border-radius: 0.25rem;
+  background: #fff;
+  color: #1b1b1b;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #e8e8e8;
+}
+
+.state {
+  display: block;
+  margin: 0.35rem 0;
+}
+
+.state--error p {
+  margin: 0 0 0.5rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.badge--open,
+.badge--low {
+  background: #e7f3ff;
+  border-color: #0b3d70;
+  color: #0b3d70;
+}
+
+.badge--in_progress,
+.badge--medium {
+  background: #fff4d6;
+  border-color: #5c4100;
+  color: #5c4100;
+}
+
+.badge--resolved,
+.badge--high {
+  background: #e7f7ea;
+  border-color: #155724;
+  color: #155724;
+}
+
+.badge--closed {
+  background: #eeeeee;
+  border-color: #3d3d3d;
+  color: #3d3d3d;
+}
+
+@media (max-width: 360px) {
+  .site-header {
+    align-items: stretch;
+  }
+
+  .user-select {
+    width: 100%;
+  }
+
+  main {
+    padding: 0.75rem;
+  }
+}
