@@ -1,0 +1,48 @@
+== react-fundamentals
+$ npm run -s lint
+$ npm run -s typecheck
+$ npm run -s test
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+$ npm run -s build
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 21 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.27 kB
+dist/assets/index-HW_LWR_F.css    0.58 kB │ gzip:  0.36 kB
+dist/assets/index-CpubiZwz.js   221.05 kB │ gzip: 69.23 kB
+✓ built in 66ms
+== tasks-app
+$ npm run -s lint
+$ npm run -s typecheck
+$ npm run -s test
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+$ npm run -s build
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 23 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.39 kB │ gzip:  0.26 kB
+dist/assets/index-DslSOOt2.css    2.90 kB │ gzip:  1.04 kB
+dist/assets/index-ILWMfRZ3.js   225.05 kB │ gzip: 70.62 kB
+✓ built in 215ms
+== ticket-frontend
+$ npm run -s lint
+$ npm run -s typecheck
+$ npm run -s test
+ Test Files  7 passed (7)
+      Tests  43 passed (43)
+$ npm run -s build
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 48 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.48 kB │ gzip:  0.29 kB
+dist/assets/index-D7upem0l.css    3.06 kB │ gzip:  1.18 kB
+dist/assets/index-CMf62Xbg.js   235.81 kB │ gzip: 73.48 kB
+✓ built in 914ms
