@@ -1,9 +1,26 @@
+import { useMemo, useState } from 'react'
+import { TaskFilters, type TaskFilter } from './components/TaskFilters'
 import { TaskForm } from './components/TaskForm'
 import { TaskList } from './components/TaskList'
 import { useTasks } from './hooks/useTasks'
 
 export default function App() {
-  const { tasks, state, reload, add } = useTasks()
+  const { tasks, state, reload, add, toggle } = useTasks()
+  const [filter, setFilter] = useState<TaskFilter>('all')
+  const [query, setQuery] = useState('')
+
+  const visibleTasks = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase()
+    return tasks.filter((task) => {
+      if (filter === 'open' && task.completed) return false
+      if (filter === 'completed' && !task.completed) return false
+      if (!normalizedQuery) return true
+      return (
+        task.title.toLowerCase().includes(normalizedQuery) ||
+        task.description.toLowerCase().includes(normalizedQuery)
+      )
+    })
+  }, [tasks, filter, query])
 
   return (
     <main>
@@ -19,7 +36,21 @@ export default function App() {
           </div>
         )}
         {state.kind === 'ready' && tasks.length === 0 && <p>No tasks yet. Add the first one above.</p>}
-        {state.kind === 'ready' && tasks.length > 0 && <TaskList tasks={tasks} />}
+        {state.kind === 'ready' && tasks.length > 0 && (
+          <>
+            <TaskFilters
+              filter={filter}
+              onFilterChange={setFilter}
+              query={query}
+              onQueryChange={setQuery}
+            />
+            {visibleTasks.length === 0 ? (
+              <p>No matching tasks.</p>
+            ) : (
+              <TaskList tasks={visibleTasks} onToggle={toggle} />
+            )}
+          </>
+        )}
       </section>
     </main>
   )

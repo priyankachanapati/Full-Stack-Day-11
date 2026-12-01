@@ -1,0 +1,134 @@
+$ opencode run --agent plan --title a3 Generate\ UI\ for\ this\ React\ app.\ Create\ src/components/TaskCard.tsx\ \(a\ styled\ card:\ title,\ description,\ due\ date\ if\ set,\ and\ a\ control\ to\ mark\ the\ task\ completed\ or\ open\),\ src/components/TaskFilters.tsx\ \(filter\ bar:\ All,\ Open,\ Completed,\ plus\ a\ text\ search\)\ and\ small\ reusable\ components\ if\ useful.\ Use\ them\ in\ TaskList.tsx\ and\ App.tsx\;\ useTasks\ already\ provides\ toggle\(id,\ completed\).\ Put\ styles\ in\ src/index.css,\ responsive\ layout.\ No\ new\ dependencies,\ no\ direct\ DOM\ manipulation,\ do\ not\ edit\ services,\ hooks\ or\ existing\ tests.\ Plan\ only.
+
+> plan · big-pickle
+→ Read package.json 
+→ Read src/App.tsx 
+→ Read src/index.css 
+→ Read src/components/TaskList.tsx 
+✱ Glob "**/*" 100 matches
+> plan · big-pickle
+→ Read src/types/task.ts 
+→ Read src/components/TaskForm.tsx 
+→ Read README.md 
+→ Read src/App.test.tsx 
+→ Read src/hooks/useTasks.ts 
+> plan · big-pickle
+→ Read src/services/taskService.ts 
+→ Read src/services/api.ts 
+> plan · big-pickle
+## Plan
+
+### Goal / constraints
+- Add UI components: `src/components/TaskCard.tsx`, `src/components/TaskFilters.tsx`, plus small reusable components only if they clearly reduce duplication.
+- Wire them into `src/components/TaskList.tsx` and `src/App.tsx`; use `useTasks().toggle(id, completed)`.
+- Put styles in `src/index.css`; responsive layout.
+- No new dependencies, no direct DOM manipulation, no edits to `src/services/*`, `src/hooks/*`, or existing tests.
+
+## Current state (relevant)
+- `App.tsx` uses `{ tasks, state, reload, add }` from `useTasks()`; renders loading/error/empty/list states. Existing tests depend on these semantics: `role="status"` loading text, `role="alert"` error + “Try again”, ready+empty “No tasks yet. Add the first one above.”, and a `list` containing added/fetched task text.
+- `TaskList.tsx` is a simple `<ul class="task-list">` rendering title/description only; props `{ tasks: Task[] }`.
+- `Task` has `id, title, description, completed, due_date: string | null`; `useTasks.toggle` already exists and PATCHes via `setCompleted`.
+- `index.css` has base form/button/list styles; no card/filter/responsive task-layout styles yet.
+
+## Proposed changes
+
+### 1) `src/types` / shared UI type (small, local)
+- Add a small filter type, either exported from `TaskFilters.tsx` or a tiny local type alias in `App.tsx`: `type TaskFilter = 'all' | 'open' | 'completed'`.
+- Keep it UI-only; do not change `src/types/task.ts` unless absolutely necessary (not needed).
+
+### 2) `src/components/TaskCard.tsx` (new)
+- **Purpose**: presentational card for one task, with completion control.
+- **Suggested props**:
+  ```ts
+  import type { Task } from '../types/task'
+
+  interface TaskCardProps {
+    task: Task
+    onToggle: (id: number, completed: boolean) => Promise<void> | void
+  }
+  ```
+- **Render/content**:
+  - Title as prominent text (`<h3>` or `<strong>`; keep title text easily discoverable by tests).
+  - Description only when present.
+  - Due date only when `task.due_date` is set; render a labeled/readable value (e.g. “Due: …”). Format defensively with `Intl.DateTimeFormat` or a small local formatter; handle invalid date strings by falling back to the raw value.
+  - Completed state visible in UI (`.task-card--completed`, subdued/title style optional) and exposed to assistive tech.
+- **Completion control**:
+  - Use a native checkbox input or button; checkbox is a good fit: `<input type="checkbox" checked={task.completed} onChange=... />` with an accessible label like “Mark ‘{title}’ complete”.
+  - Call `onToggle(task.id, !task.completed)` / pass checked state to `toggle`.
+  - Add local pending state to prevent duplicate toggles and disable the control while request is in flight; optionally surface a small inline error only if needed, but avoid noisy UI. Keep behavior simple because `useTasks.toggle` propagates errors.
+- **Accessibility/semantics**: card root can be `<article className="task-card ...">`; include `aria-label`/heading association only if useful. Ensure focus-visible styling works with existing `:focus-visible`.
+
+### 3) `src/components/TaskFilters.tsx` (new)
+- **Purpose**: filter bar for status + text search.
+- **Suggested props**:
+  ```ts
+  export type TaskFilter = 'all' | 'open' | 'completed'
+
+  interface TaskFiltersProps {
+    filter: TaskFilter
+    onFilterChange: (filter: TaskFilter) => void
+    query: string
+    onQueryChange: (query: string) => void
+  }
+  ```
+- **Controls**:
+  - Status filter: three buttons, “All”, “Open”, “Completed”. Use `aria-pressed` or a radiogroup pattern; `aria-pressed` on buttons is simple and clear. Indicate active filter visually.
+  - Text search: labeled input (`<label htmlFor="task-search">Search tasks</label>` / `Search`) with `type="search"`, placeholder optional, value/onChange wired to `query`.
+- **Layout**: container class like `.task-filters`; responsive so search and filter buttons stack/wrap on narrow screens.
+- **No DOM manipulation**: purely controlled inputs.
+
+### 4) Optional small reusable component (only if useful)
+- Candidate: `FilterButton` or `Badge` inside `src/components/` only if TaskFilters/TaskCard duplication is real. Default plan: **do not add extra components** unless implementation shows clear repetition; TaskCard and TaskFilters are enough.
+
+### 5) `src/components/TaskList.tsx` (update)
+- Change props to accept toggle handler:
+  ```ts
+  interface TaskListProps {
+    tasks: Task[]
+    onToggle: (id: number, completed: boolean) => Promise<void> | void
+  }
+  ```
+- Render `TaskCard` per task inside existing `<ul className="task-list">` / `<li>` structure to preserve list semantics used by tests.
+- Keep the list role/structure intact (`ul` + `li`). Task title text must remain visible in the DOM.
+
+### 6) `src/App.tsx` (update)
+- Destructure `toggle` from `useTasks()`.
+- Add UI state:
+  - `const [filter, setFilter] = useState<TaskFilter>('all')`
+  - `const [query, setQuery] = useState('')`
+- Compute visible tasks when ready:
+  - Status filter: all / `!completed` / `completed`.
+  - Search: case-insensitive trim; match against `title` and optionally `description` (spec says “text search”; include description for usefulness, but keep predictable). Use `useMemo` only if desired; not required.
+- Render `TaskFilters` in the task-list section, above the list, when appropriate. It should be usable when tasks are loaded; showing it during ready state is enough. Consider hiding/disabled state not necessary.
+- Pass `tasks={visibleTasks}` and `onToggle={toggle}` to `TaskList`.
+- **Empty states**:
+  - Preserve existing ready+no-tasks message exactly for `tasks.length === 0` to avoid breaking `App.test.tsx`.
+  - Add a distinct “No matching tasks.” message for `tasks.length > 0 && visibleTasks.length === 0`.
+- Keep loading/error markup and behavior unchanged.
+
+### 7) `src/index.css` (update)
+- Extend existing design tokens/styles; no new dependency.
+- **Task filters**: `.task-filters` flex/grid layout, gap, wrap; search input grows; filter button group wraps; active filter style (`[aria-pressed="true"]` or `.is-active`) with clear contrast.
+- **Task card/list**: refine `.task-list > li` or move card styling to `.task-card`; include spacing for title/description/meta row, due-date/meta typography, completed state styling.
+- **Completion control**: align checkbox/button with title; adequate hit target; disabled/pending style.
+- **Responsive**:
+  - Mobile: filters stack vertically, search full width, filter buttons wrap/full-width as needed; card content stacks.
+  - Wider screens: filters on one row (search + button group), card meta/control aligned cleanly.
+- **Accessibility**: maintain visible `:focus-visible`; ensure color contrast for muted/completed/due-date text.
+
+## Test/compatibility considerations
+- Existing `App.test.tsx` should remain green because it only checks loading, empty, error/retry, add flow, validation, and missing env; it finds task text inside a `list`.
+- `TaskList` prop change is safe if only App uses it (App is the only consumer in src).
+- Do **not** edit existing tests. After implementation, if any test fails due to DOM assumptions, adjust implementation to preserve behavior—not tests.
+- `toggle` is async; UI should handle promise rejection gracefully (local catch/reset pending) to avoid unhandled rejections in UI interactions.
+
+## Verification (after implementation, outside Plan mode)
+- `npm test` — existing Vitest suite.
+- `npm run lint` — `oxlint --deny-warnings`.
+- `npm run typecheck` — TS build checks.
+- `npm run build` — production build.
+- Manual smoke: load tasks, toggle completed/open, filter All/Open/Completed, search by text, confirm responsive layout at narrow/wide widths, confirm due date renders when present.
+
+## Execution note
+I’m in Plan mode, so I haven’t changed any files. If you switch to an implementation/build agent mode, I can execute this plan exactly as specified.
+[exit 0]

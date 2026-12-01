@@ -1,0 +1,396 @@
+$ opencode run -c --agent build Apply\ the\ plan.\ Change\ only\ the\ files\ it\ names.\ Then\ run\ npm\ run\ lint,\ npm\ run\ test\ and\ npm\ run\ build.
+
+> build · big-pickle
+← Write src/components/TaskFilters.tsx
+Created file successfully: src/components/TaskFilters.tsx
+← Write src/components/TaskCard.tsx
+Created file successfully: src/components/TaskCard.tsx
+> build · big-pickle
+← Edit src/components/TaskList.tsx
+Index: src/components/TaskList.tsx
+===================================================================
+--- src/components/TaskList.tsx
++++ src/components/TaskList.tsx
+@@ -1,17 +1,18 @@
+ import type { Task } from '../types/task'
++import { TaskCard } from './TaskCard'
+ 
+ interface TaskListProps {
+   tasks: Task[]
++  onToggle: (id: number, completed: boolean) => Promise<void> | void
+ }
+ 
+-export function TaskList({ tasks }: TaskListProps) {
++export function TaskList({ tasks, onToggle }: TaskListProps) {
+   return (
+     <ul className="task-list">
+       {tasks.map((task) => (
+         <li key={task.id}>
+-          <strong>{task.title}</strong>
+-          {task.description && <p>{task.description}</p>}
++          <TaskCard task={task} onToggle={onToggle} />
+         </li>
+       ))}
+     </ul>
+   )
+
+> build · big-pickle
+← Edit src/App.tsx
+Index: src/App.tsx
+===================================================================
+--- src/App.tsx
++++ src/App.tsx
+@@ -1,11 +1,28 @@
++import { useMemo, useState } from 'react'
++import { TaskFilters, type TaskFilter } from './components/TaskFilters'
+ import { TaskForm } from './components/TaskForm'
+ import { TaskList } from './components/TaskList'
+ import { useTasks } from './hooks/useTasks'
+ 
+ export default function App() {
+-  const { tasks, state, reload, add } = useTasks()
++  const { tasks, state, reload, add, toggle } = useTasks()
++  const [filter, setFilter] = useState<TaskFilter>('all')
++  const [query, setQuery] = useState('')
+ 
++  const visibleTasks = useMemo(() => {
++    const normalizedQuery = query.trim().toLowerCase()
++    return tasks.filter((task) => {
++      if (filter === 'open' && task.completed) return false
++      if (filter === 'completed' && !task.completed) return false
++      if (!normalizedQuery) return true
++      return (
++        task.title.toLowerCase().includes(normalizedQuery) ||
++        task.description.toLowerCase().includes(normalizedQuery)
++      )
++    })
++  }, [tasks, filter, query])
++
+   return (
+     <main>
+       <h1>Tasks</h1>
+       <TaskForm onCreate={add} />
+@@ -18,9 +35,23 @@
+             <button type="button" onClick={reload}>Try again</button>
+           </div>
+         )}
+         {state.kind === 'ready' && tasks.length === 0 && <p>No tasks yet. Add the first one above.</p>}
+-        {state.kind === 'ready' && tasks.length > 0 && <TaskList tasks={tasks} />}
++        {state.kind === 'ready' && tasks.length > 0 && (
++          <>
++            <TaskFilters
++              filter={filter}
++              onFilterChange={setFilter}
++              query={query}
++              onQueryChange={setQuery}
++            />
++            {visibleTasks.length === 0 ? (
++              <p>No matching tasks.</p>
++            ) : (
++              <TaskList tasks={visibleTasks} onToggle={toggle} />
++            )}
++          </>
++        )}
+       </section>
+     </main>
+   )
+ }
+
+> build · big-pickle
+← Edit src/index.css
+Index: src/index.css
+===================================================================
+--- src/index.css
++++ src/index.css
+@@ -1,14 +1,138 @@
+-:root { font-family: system-ui, sans-serif; color: #1b1f24; background: #f6f7f9; line-height: 1.5; }
++:root {
++  font-family: system-ui, sans-serif;
++  color: #1b1f24;
++  background: #f6f7f9;
++  line-height: 1.5;
++  --surface: #fff;
++  --border: #d0d5db;
++  --muted: #57606a;
++  --accent: #0b5cad;
++  --danger: #a4161a;
++}
++* { box-sizing: border-box; }
+ body { margin: 0; }
+-main { max-width: 48rem; margin: 0 auto; padding: 1.5rem 1rem; }
+-button, input, textarea, select { font: inherit; padding: .5rem .75rem; border: 1px solid #6b7480; border-radius: 6px; }
+-button { background: #0b5cad; color: #fff; border-color: #0b5cad; cursor: pointer; }
+-button:disabled { background: #57606a; border-color: #57606a; cursor: not-allowed; }
+-:focus-visible { outline: 3px solid #0b5cad; outline-offset: 2px; }
+-.task-form { display: grid; gap: .4rem; background: #fff; border: 1px solid #d0d5db; border-radius: 8px; padding: 1rem; }
++main { max-width: 56rem; margin: 0 auto; padding: 1.5rem 1rem 2rem; }
++h1, h2 { line-height: 1.2; }
++button, input, textarea, select {
++  font: inherit;
++  padding: .55rem .75rem;
++  border: 1px solid #6b7480;
++  border-radius: 6px;
++}
++button { background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; }
++button:disabled { background: var(--muted); border-color: var(--muted); cursor: not-allowed; }
++:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
++
++.task-form {
++  display: grid;
++  gap: .45rem;
++  background: var(--surface);
++  border: 1px solid var(--border);
++  border-radius: 10px;
++  padding: 1rem;
++  margin-bottom: 1.5rem;
++}
+ .task-form button { justify-self: start; }
+-.field-error { color: #a4161a; margin: 0; }
+-.error-box { background: #fdecec; border: 1px solid #a4161a; border-radius: 8px; padding: 1rem; }
+-.task-list { list-style: none; padding: 0; display: grid; gap: .75rem; }
+-.task-list > li { background: #fff; border: 1px solid #d0d5db; border-radius: 8px; padding: .75rem 1rem; }
+-.task-list p { margin: .25rem 0 0; }
++.field-error { color: var(--danger); margin: 0; }
++.error-box {
++  background: #fdecec;
++  border: 1px solid var(--danger);
++  border-radius: 10px;
++  padding: 1rem;
++}
++
++.task-filters {
++  display: grid;
++  gap: .75rem;
++  margin: 1rem 0;
++  padding: 1rem;
++  background: var(--surface);
++  border: 1px solid var(--border);
++  border-radius: 10px;
++}
++.task-filters-search { display: grid; gap: .35rem; }
++.task-filters-search input { width: 100%; }
++.task-filters-group { display: flex; flex-wrap: wrap; gap: .5rem; }
++.filter-btn {
++  background: #fff;
++  color: #1b1f24;
++  border-color: #8a939d;
++}
++.filter-btn[aria-pressed="true"] {
++  background: var(--accent);
++  color: #fff;
++  border-color: var(--accent);
++}
++
++.task-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
++.task-list > li { margin: 0; }
++
++.task-card {
++  display: grid;
++  gap: .75rem;
++  background: var(--surface);
++  border: 1px solid var(--border);
++  border-radius: 10px;
++  padding: 1rem;
++}
++.task-card-main { min-width: 0; }
++.task-card-toggle {
++  display: flex;
++  gap: .65rem;
++  align-items: flex-start;
++  font-weight: 600;
++}
++.task-card-toggle input[type="checkbox"] {
++  width: 1.15rem;
++  height: 1.15rem;
++  margin: .15rem 0 0;
++  padding: 0;
++  flex: 0 0 auto;
++}
++.task-card-title { overflow-wrap: anywhere; }
++.task-card-description {
++  margin: .35rem 0 0 1.8rem;
++  color: #374151;
++  overflow-wrap: anywhere;
++}
++.task-card-meta {
++  display: flex;
++  flex-wrap: wrap;
++  gap: .5rem .75rem;
++  align-items: center;
++  margin-left: 1.8rem;
++  font-size: .95rem;
++}
++.task-status {
++  display: inline-flex;
++  align-items: center;
++  padding: .15rem .55rem;
++  border-radius: 999px;
++  font-size: .85rem;
++  font-weight: 600;
++}
++.task-status.is-open { background: #e7f1fb; color: #084a8f; }
++.task-status.is-completed { background: #e7f5ec; color: #1f6b3b; }
++.task-due-date { color: var(--muted); }
++.task-card--completed .task-card-title {
++  color: var(--muted);
++  text-decoration: line-through;
++}
++.task-card--completed .task-card-description { color: #6b7280; }
++
++@media (min-width: 42rem) {
++  .task-filters {
++    grid-template-columns: minmax(0, 1fr) auto;
++    align-items: end;
++  }
++  .task-filters-group { justify-content: flex-end; }
++  .task-card {
++    grid-template-columns: minmax(0, 1fr) auto;
++    align-items: start;
++  }
++  .task-card-meta {
++    margin-left: 0;
++    justify-content: flex-end;
++    text-align: right;
++  }
++}
+
+> build · big-pickle
+$ npm run lint
+> tasks-app@0.0.0 lint
+> oxlint --deny-warnings
+
+src/components/TaskFilters.tsx:47:43: error jsx-a11y(prefer-tag-over-role): Prefer `address, details, fieldset, hgroup, optgroup` over `role` attribute `group`. help: Replace HTML elements with `role` attribute `group` to corresponding semantic HTML tag `address, details, fieldset, hgroup, optgroup`.
+$ npm run build
+> tasks-app@0.0.0 build
+> tsc -b && vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 23 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.39 kB │ gzip:  0.26 kB
+dist/assets/index-CEVX7hyl.css    2.76 kB │ gzip:  1.00 kB
+dist/assets/index-UHx7vJIu.js   224.38 kB │ gzip: 70.31 kB
+
+✓ built in 323ms
+$ npm run test
+> tasks-app@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /Users/vamsi/day11-opencode/01-Code/tasks-app
+
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  19:05:11
+   Duration  613ms (environment 55%, tests 24%, setup 9%, transform 7%, import 5%, worker 1%)
+> build · big-pickle
+← Edit src/components/TaskFilters.tsx
+Index: src/components/TaskFilters.tsx
+===================================================================
+--- src/components/TaskFilters.tsx
++++ src/components/TaskFilters.tsx
+@@ -43,9 +43,10 @@
+           onChange={(e) => onQueryChange(e.target.value)}
+           placeholder="Search by title or description"
+         />
+       </div>
+-      <div className="task-filters-group" role="group" aria-label="Filter tasks">
++      <fieldset className="task-filters-group">
++        <legend>Filter tasks</legend>
+         {filters.map((option) => (
+           <FilterButton
+             key={option.value}
+             active={filter === option.value}
+@@ -53,8 +54,8 @@
+           >
+             {option.label}
+           </FilterButton>
+         ))}
+-      </div>
++      </fieldset>
+     </div>
+   )
+ }
+
+> build · big-pickle
+← Edit src/index.css
+Index: src/index.css
+===================================================================
+--- src/index.css
++++ src/index.css
+@@ -51,9 +51,22 @@
+   border-radius: 10px;
+ }
+ .task-filters-search { display: grid; gap: .35rem; }
+ .task-filters-search input { width: 100%; }
+-.task-filters-group { display: flex; flex-wrap: wrap; gap: .5rem; }
++.task-filters-group {
++  display: flex;
++  flex-wrap: wrap;
++  gap: .5rem;
++  margin: 0;
++  padding: 0;
++  border: 0;
++  min-width: 0;
++}
++.task-filters-group legend {
++  padding: 0;
++  margin-bottom: .35rem;
++  font-weight: 600;
++}
+ .filter-btn {
+   background: #fff;
+   color: #1b1f24;
+   border-color: #8a939d;
+
+> build · big-pickle
+$ npm run lint
+> tasks-app@0.0.0 lint
+> oxlint --deny-warnings
+$ npm run build
+> tasks-app@0.0.0 build
+> tsc -b && vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 23 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.39 kB │ gzip:  0.26 kB
+dist/assets/index-D-sv4-xZ.css    2.87 kB │ gzip:  1.03 kB
+dist/assets/index-BpC1YZ_t.js   224.40 kB │ gzip: 70.31 kB
+
+✓ built in 102ms
+> build · big-pickle
+$ npm run test
+> tasks-app@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /Users/vamsi/day11-opencode/01-Code/tasks-app
+
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  19:05:31
+   Duration  597ms (environment 52%, tests 25%, setup 10%, import 8%, transform 4%, worker 1%)
+> build · big-pickle
+## Changes applied
+
+- **`src/components/TaskCard.tsx`** (new): Styled task card showing title, description (when present), formatted due date (when set), and a checkbox control to toggle completed/open. Includes pending/disabled state and completed styling.
+- **`src/components/TaskFilters.tsx`** (new): Filter bar with All/Open/Completed controls and a labeled text search input; exports `TaskFilter`.
+- **`src/components/TaskList.tsx`**: Updated to render `TaskCard` items and accept `onToggle`, preserving list semantics.
+- **`src/App.tsx`**: Wired `toggle` from `useTasks`, added filter/search state, computed visible tasks, rendered `TaskFilters`, and added a “No matching tasks.” state while preserving existing loading/error/empty behaviors.
+- **`src/index.css`**: Added responsive styles for filters, cards, status/due-date meta, completed state, and focus/accessibility; no new dependencies.
+
+**Note:** Initial lint failed on `role="group"` in filters; replaced it with a semantic `fieldset`/`legend` and re-ran checks.
+
+## Verification
+
+- `npm run lint`: **pass** (oxlint, no warnings)
+- `npm run test`: **pass** (1 file, 6 tests)
+- `npm run build`: **pass** (tsc + vite build)
+[exit 0]
