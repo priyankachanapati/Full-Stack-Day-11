@@ -63,7 +63,7 @@ export function UserSelect({
         <ErrorState id={messageId} message={error ?? 'Unable to load users.'} onRetry={onRetry} />
       )}
       {status === 'success' && users.length === 0 && (
-        <EmptyState id={messageId} message="No users available. Create a user before continuing." />
+        <EmptyState id={messageId} message="No users available. Users are added through the API." />
       )}
     </div>
   )

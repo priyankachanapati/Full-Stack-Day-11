@@ -27,6 +27,7 @@ export function CommentForm({ authorId, onAdd }: CommentFormProps) {
     const invalid = checkLength('Comment', body, LIMITS.body)
     if (invalid) return showError(invalid)
     if (authorId === null) return showError('Choose who you are acting as before commenting.')
+    setFieldError(undefined)
     const result = await submit(() => onAdd(authorId, body.trim()))
     if (result === 'busy') return
     if (result !== true) return showError(result.fieldErrors.body)

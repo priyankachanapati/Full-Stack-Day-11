@@ -37,6 +37,7 @@ export function CreateTicketForm({ requesterId, onCreate }: CreateTicketFormProp
     if (requesterId === null) found.requester_id = 'Choose who you are acting as before creating a ticket.'
     if (Object.keys(found).length > 0 || requesterId === null) return showErrors(found)
 
+    setErrors({})
     const input = { title: title.trim(), description: description.trim(), priority, requester_id: requesterId }
     const result = await submit(() => onCreate(input))
     if (result === 'busy') return

@@ -128,6 +128,11 @@ test('server field errors are shown on the field and the input is kept', async (
   expect(title).toHaveAccessibleDescription(/Title is not allowed/)
   expect(title).toHaveFocus()
   expect(title).toHaveValue('Forbidden')
+  const wait = deferred()
+  api.on('POST /tickets', () => wait.promise)
+  await userEvent.click(screen.getByRole('button', { name: 'Create ticket' }))
+  expect(title).toBeValid()
+  expect(screen.queryByText('Title is not allowed')).not.toBeInTheDocument()
 })
 
 test('without users the form explains why it cannot be sent', async () => {

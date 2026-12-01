@@ -98,5 +98,6 @@ test('a missing ticket shows the reason and a way back', async () => {
   window.location.hash = '#/tickets/99'
   render(<App />)
   expect(await screen.findByText('Ticket was not found.')).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Back to all tickets' })).toHaveAttribute('href', '#/')
 })

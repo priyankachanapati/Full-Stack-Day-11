@@ -28,7 +28,9 @@ export function TicketDetailPage({ ticketId, headingRef, users, actingUserId }: 
       <p><a href="#/">Back to all tickets</a></p>
       <h1 ref={headingRef} tabIndex={-1}>{heading}</h1>
       {ticket.status === 'loading' && !data && <LoadingState message="Loading ticket…" />}
-      {ticket.error && <ErrorState message={ticket.error.detail} onRetry={ticket.reload} />}
+      {ticket.error && (
+        <ErrorState message={ticket.error.detail} onRetry={ticket.error.status === 404 ? undefined : ticket.reload} />
+      )}
       {data && (
         <>
           <TicketDetail ticket={data} requester={userName(users, data.requester_id)} />

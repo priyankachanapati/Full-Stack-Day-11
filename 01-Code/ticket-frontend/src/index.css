@@ -25,6 +25,7 @@ button[aria-disabled='true'] { background: #e6e9ed; border-color: var(--border);
 [aria-invalid='true'] { border: 2px solid var(--error); }
 .hint, .meta { color: #4b535d; margin: 0; font-size: .9rem; }
 .field-error { color: var(--error); margin: 0; }
+.panel > [role=alert], .panel form > [role=alert], .panel output:not(:empty) { display: block; margin: 0 0 .75rem; }
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; }
 .plain-list { list-style: none; padding: 0; margin: .75rem 0; display: grid; gap: .75rem; }
 .badges { display: flex; flex-wrap: wrap; gap: .5rem; margin: .35rem 0; }

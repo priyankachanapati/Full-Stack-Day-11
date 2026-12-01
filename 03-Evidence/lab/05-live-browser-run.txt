@@ -1,0 +1,35 @@
+saved 30-lab-empty-state.png
+saved 31-lab-ticket-list.png
+PASS 8 seeded tickets
+saved 32-lab-loading-state.png
+saved 33-lab-filters.png
+saved 34-lab-filter-empty.png
+saved 35-lab-form-validation.png
+PASS focus on invalid title
+CONSOLE Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)
+saved 36-lab-server-validation.png
+saved 37-lab-creating.png
+saved 38-lab-ticket-created.png
+PASS one POST for three clicks
+PASS focus on heading after navigation
+saved 39-lab-ticket-detail.png
+saved 40-lab-status-updated.png
+PASS API stored in_progress
+saved 41-lab-comment-added.png
+CONSOLE Failed to load resource: the server responded with a status of 409 (Conflict)
+saved 42-lab-status-conflict.png
+CONSOLE Failed to load resource: the server responded with a status of 404 (Not Found)
+CONSOLE Failed to load resource: the server responded with a status of 404 (Not Found)
+saved 43-lab-ticket-not-found.png
+CONSOLE Failed to load resource: net::ERR_CONNECTION_REFUSED
+CONSOLE Failed to load resource: net::ERR_CONNECTION_REFUSED
+saved 44-lab-error-api-stopped.png
+saved 45-lab-recovered.png
+PASS skip link first
+saved 46-lab-skip-link-focus.png
+PASS skip link focuses main, no route change
+PASS next stop is the status filter
+PASS no horizontal overflow at 320px
+PASS no horizontal overflow at 375px
+saved 47-lab-mobile.png
+PASS targets at least 24px
