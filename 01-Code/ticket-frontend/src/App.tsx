@@ -14,11 +14,7 @@ export default function App() {
   const mainRef = useRef<HTMLElement | null>(null)
   const headingRef = useRef<HTMLHeadingElement | null>(null)
 
-  // Compute a stable string key from the route
-  const routeKey = `${route.name}${route.name === 'detail' ? `/${route.id}` : ''}`
-
-  // Track whether this is the first render so we don't focus on initial load
-  const firstRender = useRef(true)
+  const routeKey = route.name === 'detail' ? `detail-${route.id}` : route.name
   const previousRouteKey = useRef(routeKey)
 
   const focusMain = useCallback((event: MouseEvent<HTMLAnchorElement>): void => {
@@ -26,13 +22,11 @@ export default function App() {
     mainRef.current?.focus()
   }, [])
 
+  // Moves focus to the new page heading after navigation, but not on the first load.
   useEffect(() => {
-    // Only focus after the first render, and only when routeKey changes
-    if (!firstRender.current && previousRouteKey.current !== routeKey) {
-      headingRef.current?.focus()
-    }
+    if (previousRouteKey.current === routeKey) return
     previousRouteKey.current = routeKey
-    firstRender.current = false
+    headingRef.current?.focus()
   }, [routeKey])
 
   return (
@@ -54,9 +48,17 @@ export default function App() {
         />
       </header>
       <main id="main" ref={mainRef} tabIndex={-1}>
-        {route.name === 'list' && <TicketsPage headingRef={headingRef} />}
+        {route.name === 'list' && (
+          <TicketsPage headingRef={headingRef} users={users} actingUserId={selectedUserId} />
+        )}
         {route.name === 'detail' && (
-          <TicketDetailPage ticketId={route.id} headingRef={headingRef} />
+          <TicketDetailPage
+            key={route.id}
+            ticketId={route.id}
+            headingRef={headingRef}
+            users={users}
+            actingUserId={selectedUserId}
+          />
         )}
         {route.name === 'notFound' && <NotFoundPage headingRef={headingRef} />}
       </main>

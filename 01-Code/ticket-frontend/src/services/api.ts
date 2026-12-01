@@ -90,12 +90,9 @@ function problemError(response: Response, hasJson: boolean, payload: unknown): A
   })
 }
 
-function networkError(cause: unknown): ApiError {
-  const detail =
-    cause instanceof Error && cause.message
-      ? `Could not reach the API: ${cause.message}`
-      : 'Could not reach the API.'
-  return new ApiError({ status: 0, title: 'Network error', detail, fieldErrors: {} })
+function networkError(): ApiError {
+  const detail = 'Cannot reach the server. Check that the API is running, then try again.'
+  return new ApiError({ status: 0, title: 'Network error', detail })
 }
 
 export function isAbortError(error: unknown): error is { name: string } {
@@ -116,7 +113,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     response = await fetch(buildUrl(path), buildInit(options))
   } catch (error: unknown) {
     if (isAbortError(error)) throw error
-    throw networkError(error)
+    throw networkError()
   }
 
   const { hasJson, payload } = await readJson(response)

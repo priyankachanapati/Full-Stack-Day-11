@@ -98,7 +98,7 @@ describe('request with API base URL', () => {
 
     expect(error.status).toBe(0)
     expect(error.title).toBe('Network error')
-    expect(error.detail).toContain('Failed to fetch')
+    expect(error.detail).toContain('Cannot reach the server')
   })
 
   it('rethrows abort errors untouched', async () => {

@@ -1,62 +1,43 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../services/api'
 
-export interface UseRequestOptions {
-  keepPrevious?: boolean
+export type RequestStatus = 'loading' | 'success' | 'error'
+
+interface Settled<T> {
+  requestKey: string
+  data: T | undefined
+  error: ApiError | null
 }
 
-export function useRequest<T>(
-  key: string,
-  load: (signal: AbortSignal) => Promise<T>,
-  options: UseRequestOptions = {}
-) {
-  const [attempt, setAttempt] = useState(0)
-  const [settled, setSettled] = useState<{ requestKey: string; data: T | undefined; error: ApiError | null } | null>(null)
+function toApiError(cause: unknown): ApiError {
+  if (cause instanceof ApiError) return cause
+  return new ApiError({ status: 0, title: 'Error', detail: 'Something went wrong. Please try again.' })
+}
 
+/** Loads data for a key. `load` must be stable. Only the newest request can change the state. */
+export function useRequest<T>(key: string, load: (signal: AbortSignal) => Promise<T>, keepPrevious = false) {
+  const [attempt, setAttempt] = useState(0)
+  const [settled, setSettled] = useState<Settled<T> | null>(null)
   const requestKey = `${key}#${attempt}`
 
-  const isCurrent = settled !== null && settled.requestKey === requestKey
-
-  const status = isCurrent ? (settled.error !== null ? 'error' : 'success') : 'loading'
-
-  const data = isCurrent || options.keepPrevious ? settled?.data : undefined
-
-  const error = isCurrent ? settled.error : null
-
   useEffect(() => {
-    let active = true
+    const controller = new AbortController()
+    load(controller.signal).then(
+      (data) => {
+        if (!controller.signal.aborted) setSettled({ requestKey, data, error: null })
+      },
+      (cause: unknown) => {
+        if (controller.signal.aborted) return
+        setSettled((previous) => ({ requestKey, data: previous?.data, error: toApiError(cause) }))
+      },
+    )
+    return () => controller.abort()
+  }, [load, requestKey])
 
-    const abortController = new AbortController()
-    const signal = abortController.signal
+  const reload = useCallback(() => setAttempt((n) => n + 1), [])
+  const current = settled?.requestKey === requestKey ? settled : null
+  const status: RequestStatus = current === null ? 'loading' : current.error ? 'error' : 'success'
+  const usable = current?.error === null || keepPrevious
 
-    load(signal)
-      .then((result: T) => {
-        if (!active) return
-        setSettled({
-          requestKey: requestKey,
-          data: result,
-          error: null,
-        })
-      })
-      .catch((cause: unknown) => {
-        if (!active) return
-        const apiError = cause instanceof ApiError ? cause : new ApiError({ status: 0, title: 'Error', detail: String(cause), fieldErrors: {} })
-        setSettled({
-          requestKey: requestKey,
-          data: options.keepPrevious ? (settled?.data) : undefined,
-          error: apiError,
-        })
-      })
-
-    return () => {
-      active = false
-      abortController.abort()
-    }
-  }, [load, requestKey, options.keepPrevious, settled])
-
-  const reload = useCallback(() => {
-    setAttempt((a: number) => a + 1)
-  }, [])
-
-  return { status, data, error, reload }
+  return { status, data: usable ? settled?.data : undefined, error: current?.error ?? null, reload }
 }

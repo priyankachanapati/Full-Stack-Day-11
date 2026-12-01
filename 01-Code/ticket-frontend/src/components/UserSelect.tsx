@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import type { LoadStatus } from '../hooks/useUsers'
+import type { RequestStatus } from '../hooks/useRequest'
 import type { User } from '../types/ticket'
 import { EmptyState } from './EmptyState'
 import { ErrorState } from './ErrorState'
@@ -8,7 +8,7 @@ import { LoadingState } from './LoadingState'
 export interface UserSelectProps {
   users: User[]
   selectedUserId: number | null
-  status: LoadStatus
+  status: RequestStatus
   error: string | null
   onSelect: (id: number) => void
   onRetry: () => void
