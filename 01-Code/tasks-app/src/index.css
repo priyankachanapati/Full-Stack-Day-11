@@ -1,0 +1,14 @@
+:root { font-family: system-ui, sans-serif; color: #1b1f24; background: #f6f7f9; line-height: 1.5; }
+body { margin: 0; }
+main { max-width: 48rem; margin: 0 auto; padding: 1.5rem 1rem; }
+button, input, textarea, select { font: inherit; padding: .5rem .75rem; border: 1px solid #6b7480; border-radius: 6px; }
+button { background: #0b5cad; color: #fff; border-color: #0b5cad; cursor: pointer; }
+button:disabled { background: #57606a; border-color: #57606a; cursor: not-allowed; }
+:focus-visible { outline: 3px solid #0b5cad; outline-offset: 2px; }
+.task-form { display: grid; gap: .4rem; background: #fff; border: 1px solid #d0d5db; border-radius: 8px; padding: 1rem; }
+.task-form button { justify-self: start; }
+.field-error { color: #a4161a; margin: 0; }
+.error-box { background: #fdecec; border: 1px solid #a4161a; border-radius: 8px; padding: 1rem; }
+.task-list { list-style: none; padding: 0; display: grid; gap: .75rem; }
+.task-list > li { background: #fff; border: 1px solid #d0d5db; border-radius: 8px; padding: .75rem 1rem; }
+.task-list p { margin: .25rem 0 0; }
