@@ -96,9 +96,11 @@ button:disabled { background: var(--muted); border-color: var(--muted); cursor: 
   font-weight: 600;
 }
 .task-card-toggle input[type="checkbox"] {
-  width: 1.15rem;
-  height: 1.15rem;
-  margin: .15rem 0 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-width: 24px;
+  min-height: 24px;
+  margin: .1rem 0 0;
   padding: 0;
   flex: 0 0 auto;
 }

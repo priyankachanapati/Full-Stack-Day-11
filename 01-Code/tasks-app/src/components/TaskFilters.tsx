@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react'
-
 export type TaskFilter = 'all' | 'open' | 'completed'
 
 interface TaskFiltersProps {
@@ -14,22 +12,6 @@ const filters: { value: TaskFilter; label: string }[] = [
   { value: 'open', label: 'Open' },
   { value: 'completed', label: 'Completed' },
 ]
-
-function FilterButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean
-  onClick: () => void
-  children: ReactNode
-}) {
-  return (
-    <button type="button" className="filter-btn" aria-pressed={active} onClick={onClick}>
-      {children}
-    </button>
-  )
-}
 
 export function TaskFilters({ filter, onFilterChange, query, onQueryChange }: TaskFiltersProps) {
   return (
@@ -47,13 +29,15 @@ export function TaskFilters({ filter, onFilterChange, query, onQueryChange }: Ta
       <fieldset className="task-filters-group">
         <legend>Filter tasks</legend>
         {filters.map((option) => (
-          <FilterButton
+          <button
             key={option.value}
-            active={filter === option.value}
+            type="button"
+            className="filter-btn"
+            aria-pressed={filter === option.value}
             onClick={() => onFilterChange(option.value)}
           >
             {option.label}
-          </FilterButton>
+          </button>
         ))}
       </fieldset>
     </div>

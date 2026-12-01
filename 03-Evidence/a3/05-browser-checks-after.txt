@@ -1,0 +1,13 @@
+due date shown (stored 2026-12-05, New York): Due: Dec 5, 2026
+checkbox names: [
+  'Write weekly report',
+  'Book meeting room',
+  'Renew certificate',
+  'Archive old tickets'
+]
+focus during save: INPUT
+focus after save: INPUT
+alerts after a failed toggle: 1
+horizontal overflow at 375px: 0
+small targets (<24px): []
+card renders while typing 6 letters, 20 matching cards: CARD_RENDERS=0

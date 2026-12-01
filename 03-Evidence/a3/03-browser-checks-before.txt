@@ -1,0 +1,13 @@
+due date shown (stored 2026-12-05, New York): Due: Dec 4, 2026
+checkbox names: [
+  'Mark "Write weekly report" complete',
+  'Mark "Book meeting room" complete',
+  'Mark "Renew certificate" complete',
+  'Mark "Archive old tickets" open'
+]
+focus during save: BODY
+focus after save: BODY
+alerts after a failed toggle: 0
+horizontal overflow at 375px: 0
+small targets (<24px): [ 'INPUT 18x18', 'INPUT 18x18', 'INPUT 18x18', 'INPUT 18x18' ]
+card renders while typing 6 letters, 20 matching cards: CARD_RENDERS=120

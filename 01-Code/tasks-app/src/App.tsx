@@ -44,6 +44,7 @@ export default function App() {
               query={query}
               onQueryChange={setQuery}
             />
+            <output>{visibleTasks.length} of {tasks.length} tasks shown</output>
             {visibleTasks.length === 0 ? (
               <p>No matching tasks.</p>
             ) : (

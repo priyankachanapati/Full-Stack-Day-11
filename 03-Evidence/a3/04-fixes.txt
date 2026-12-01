@@ -1,0 +1,244 @@
+$ opencode run --agent build --title a3fix Review\ findings\ to\ fix\ in\ TaskCard.tsx,\ TaskFilters.tsx,\ App.tsx\ and\ index.css\;\ change\ nothing\ else\ in\ src\ except\ adding\ src/components/TaskCard.test.tsx.$'\n'1\)\ TaskCard\ swallows\ a\ failed\ toggle:\ show\ a\ short\ message\ in\ an\ element\ with\ role=\"alert\"\ inside\ the\ card\ and\ clear\ it\ on\ the\ next\ attempt.\ Remove\ the\ misleading\ comment.$'\n'2\)\ The\ checkbox\ is\ disabled\ while\ saving,\ so\ keyboard\ focus\ is\ lost:\ do\ not\ use\ disabled\;\ keep\ ignoring\ repeated\ clicks\ with\ the\ pending\ flag\ and\ set\ aria-busy\ on\ the\ article.$'\n'3\)\ formatDueDate\ parses\ YYYY-MM-DD\ as\ UTC\ and\ shows\ the\ previous\ day\ in\ the\ Americas:\ build\ a\ local\ date\ from\ the\ parts\;\ keep\ Intl.DateTimeFormat.$'\n'4\)\ The\ aria-label\ repeats\ the\ state:\ remove\ it\ so\ the\ visible\ title\ is\ the\ accessible\ name\;\ checked\ already\ conveys\ the\ state.$'\n'5\)\ Typing\ in\ the\ search\ re-renders\ every\ card:\ export\ TaskCard\ wrapped\ in\ React.memo\;\ props\ are\ already\ stable.$'\n'6\)\ Layout:\ status\ badges\ do\ not\ line\ up\ when\ there\ is\ a\ due\ date:\ put\ the\ due\ date\ before\ the\ status.\ Make\ the\ checkbox\ at\ least\ 24x24px.$'\n'7\)\ Announce\ the\ number\ of\ shown\ tasks\ in\ an\ output\ element\ in\ App\ \(\"3\ of\ 4\ tasks\ shown\"\).$'\n'8\)\ FilterButton\ is\ used\ once\ and\ adds\ no\ behaviour:\ inline\ it.$'\n'Tests\ in\ TaskCard.test.tsx:\ failed\ toggle\ shows\ the\ alert\ and\ keeps\ focus\ on\ the\ checkbox\;\ due\ date\ 2026-12-05\ shows\ day\ 5\;\ checkbox\ name\ is\ the\ title.\ Run\ npm\ run\ lint,\ npm\ run\ test,\ npm\ run\ build.
+
+> build · big-pickle
+→ Read package.json 
+→ Read src/App.tsx 
+→ Read src/components/TaskCard.tsx 
+→ Read src/components/TaskFilters.tsx 
+→ Read src/index.css 
+✱ Glob "**/*" 100 matches
+> build · big-pickle
+→ Read src/types/task.ts 
+→ Read src/App.test.tsx 
+→ Read src/components/TaskList.tsx 
+→ Read src/setupTests.ts 
+→ Read src/hooks/useTasks.ts 
+✱ Grep "onToggle|TaskCard|aria-busy|role="alert"" 11 matches
+> build · big-pickle
+→ Read vite.config.ts 
+→ Read src/components/TaskForm.tsx 
+→ Read src/services/taskService.ts 
+> build · big-pickle
+← Edit src/components/TaskCard.tsx
+Index: src/components/TaskCard.tsx
+===================================================================
+--- src/components/TaskCard.tsx
++++ src/components/TaskCard.tsx
+@@ -1,53 +1,59 @@
+-import { useState } from 'react'
++import { memo, useState } from 'react'
+ import type { Task } from '../types/task'
+ 
+ interface TaskCardProps {
+   task: Task
+   onToggle: (id: number, completed: boolean) => Promise<void> | void
+ }
+ 
+ function formatDueDate(value: string): string {
+-  const date = new Date(value)
++  const [year, month, day] = value.split('-').map(Number)
++  if (!year || !month || !day) return value
++  const date = new Date(year, month - 1, day)
+   if (Number.isNaN(date.getTime())) return value
+   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date)
+ }
+ 
+-export function TaskCard({ task, onToggle }: TaskCardProps) {
++export const TaskCard = memo(function TaskCard({ task, onToggle }: TaskCardProps) {
+   const [pending, setPending] = useState(false)
++  const [error, setError] = useState<string | null>(null)
+ 
+   async function handleToggle() {
+     if (pending) return
++    setError(null)
+     setPending(true)
+     try {
+       await onToggle(task.id, !task.completed)
+     } catch {
+-      // useTasks updates state on success; errors are surfaced by existing app flow where applicable.
++      setError('Could not update task.')
+     } finally {
+       setPending(false)
+     }
+   }
+ 
+   return (
+-    <article className={`task-card${task.completed ? ' task-card--completed' : ''}`}>
++    <article
++      className={`task-card${task.completed ? ' task-card--completed' : ''}`}
++      aria-busy={pending}
++    >
+       <div className="task-card-main">
+         <label className="task-card-toggle">
+           <input
+             type="checkbox"
+             checked={task.completed}
+-            disabled={pending}
+             onChange={handleToggle}
+-            aria-label={`Mark "${task.title}" ${task.completed ? 'open' : 'complete'}`}
+           />
+           <span className="task-card-title">{task.title}</span>
+         </label>
+         {task.description && <p className="task-card-description">{task.description}</p>}
++        {error && <p role="alert" className="field-error">{error}</p>}
+       </div>
+       <div className="task-card-meta">
++        {task.due_date && <span className="task-due-date">Due: {formatDueDate(task.due_date)}</span>}
+         <span className={`task-status${task.completed ? ' is-completed' : ' is-open'}`}>
+           {task.completed ? 'Completed' : 'Open'}
+         </span>
+-        {task.due_date && <span className="task-due-date">Due: {formatDueDate(task.due_date)}</span>}
+       </div>
+     </article>
+   )
+-}
++})
+
+← Edit src/components/TaskFilters.tsx
+Index: src/components/TaskFilters.tsx
+===================================================================
+--- src/components/TaskFilters.tsx
++++ src/components/TaskFilters.tsx
+@@ -1,6 +1,4 @@
+-import type { ReactNode } from 'react'
+-
+ export type TaskFilter = 'all' | 'open' | 'completed'
+ 
+ interface TaskFiltersProps {
+   filter: TaskFilter
+@@ -14,24 +12,8 @@
+   { value: 'open', label: 'Open' },
+   { value: 'completed', label: 'Completed' },
+ ]
+ 
+-function FilterButton({
+-  active,
+-  onClick,
+-  children,
+-}: {
+-  active: boolean
+-  onClick: () => void
+-  children: ReactNode
+-}) {
+-  return (
+-    <button type="button" className="filter-btn" aria-pressed={active} onClick={onClick}>
+-      {children}
+-    </button>
+-  )
+-}
+-
+ export function TaskFilters({ filter, onFilterChange, query, onQueryChange }: TaskFiltersProps) {
+   return (
+     <div className="task-filters">
+       <div className="task-filters-search">
+@@ -46,15 +28,17 @@
+       </div>
+       <fieldset className="task-filters-group">
+         <legend>Filter tasks</legend>
+         {filters.map((option) => (
+-          <FilterButton
++          <button
+             key={option.value}
+-            active={filter === option.value}
++            type="button"
++            className="filter-btn"
++            aria-pressed={filter === option.value}
+             onClick={() => onFilterChange(option.value)}
+           >
+             {option.label}
+-          </FilterButton>
++          </button>
+         ))}
+       </fieldset>
+     </div>
+   )
+
+> build · big-pickle
+← Edit src/App.tsx
+Index: src/App.tsx
+===================================================================
+--- src/App.tsx
++++ src/App.tsx
+@@ -43,8 +43,9 @@
+               onFilterChange={setFilter}
+               query={query}
+               onQueryChange={setQuery}
+             />
++            <output>{visibleTasks.length} of {tasks.length} tasks shown</output>
+             {visibleTasks.length === 0 ? (
+               <p>No matching tasks.</p>
+             ) : (
+               <TaskList tasks={visibleTasks} onToggle={toggle} />
+
+← Edit src/index.css
+Index: src/index.css
+===================================================================
+--- src/index.css
++++ src/index.css
+@@ -95,11 +95,13 @@
+   align-items: flex-start;
+   font-weight: 600;
+ }
+ .task-card-toggle input[type="checkbox"] {
+-  width: 1.15rem;
+-  height: 1.15rem;
+-  margin: .15rem 0 0;
++  width: 1.5rem;
++  height: 1.5rem;
++  min-width: 24px;
++  min-height: 24px;
++  margin: .1rem 0 0;
+   padding: 0;
+   flex: 0 0 auto;
+ }
+ .task-card-title { overflow-wrap: anywhere; }
+
+> build · big-pickle
+← Write src/components/TaskCard.test.tsx
+Created file successfully: src/components/TaskCard.test.tsx
+> build · big-pickle
+$ npm run lint
+> tasks-app@0.0.0 lint
+> oxlint --deny-warnings
+$ npm run build
+> tasks-app@0.0.0 build
+> tsc -b && vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 23 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.39 kB │ gzip:  0.26 kB
+dist/assets/index-DslSOOt2.css    2.90 kB │ gzip:  1.04 kB
+dist/assets/index-ILWMfRZ3.js   225.05 kB │ gzip: 70.62 kB
+
+✓ built in 84ms
+$ npm run test
+> tasks-app@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /Users/vamsi/day11-opencode/01-Code/tasks-app
+
+
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+   Start at  19:07:57
+   Duration  605ms (environment 58%, tests 21%, setup 10%, import 6%, transform 4%, worker 1%)
+> build · big-pickle
+## Changes
+
+- **`src/components/TaskCard.tsx`**: Failed toggle now shows a short in-card `role="alert"` message (“Could not update task.”) and clears it on the next attempt; removed misleading comment. Toggle no longer uses `disabled`; repeated clicks are ignored via `pending`, and the card sets `aria-busy`. `formatDueDate` parses `YYYY-MM-DD` into a local date from parts while keeping `Intl.DateTimeFormat`. Removed checkbox `aria-label` so the visible title is the accessible name. Exported `TaskCard` wrapped in `React.memo`.
+- **`src/components/TaskFilters.tsx`**: Inlined the one-off `FilterButton` into the filter map.
+- **`src/App.tsx`**: Added an `<output>` announcing visible/total tasks: “`X of Y tasks shown`”.
+- **`src/index.css`**: Moved due date before status in card markup support/layout alignment and increased checkbox to at least `24x24px` (`1.5rem` + `min-width/min-height: 24px`).
+- **`src/components/TaskCard.test.tsx`**: Added tests for failed toggle alert + focus retention, due date `2026-12-05` showing day `5`, and checkbox accessible name being the title.
+
+## Verification
+
+Ran in `tasks-app`:
+- `npm run lint` — passed
+- `npm run test` — passed (2 files, 9 tests)
+- `npm run build` — passed
+[exit 0]
